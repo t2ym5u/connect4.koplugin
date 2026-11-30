@@ -1,6 +1,6 @@
 local _ = require("gettext")
 return {
-    version     = "1.4.5",
+    version     = "1.4.6",
     fullname    = _("Connect Four"),
     description = _("Connect Four — align 4 pieces with AI."),
 }
