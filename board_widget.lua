@@ -143,17 +143,18 @@ function P4BoardWidget:paintTo(bb, x, y)
 
     -- Grid lines (thin separators between cells, over the frame)
     local line_color = Blitbuffer.COLOR_GRAY_4
+    local thin = self:lineWidth(1)  -- Display setting: thick grid lines
     for i = 1, 6 do  -- 6 vertical lines (between 7 columns)
         local lx = x + math.floor(i * cw)
-        drawLine(bb, lx, y, 1, h, line_color)
+        drawLine(bb, lx, y, thin, h, line_color)
     end
     for i = 1, 5 do  -- 5 horizontal lines (between 6 rows)
         local ly = y + math.floor(i * ch)
-        drawLine(bb, x, ly, w, 1, line_color)
+        drawLine(bb, x, ly, w, thin, line_color)
     end
 
     -- Outer border
-    local thick = math.max(2, math.floor(math.min(cw, ch) * 0.06))
+    local thick = self:lineWidth(math.max(2, math.floor(math.min(cw, ch) * 0.06)))
     bb:paintRect(x,         y,         w,     thick, C_BORDER)
     bb:paintRect(x,         y+h-thick, w,     thick, C_BORDER)
     bb:paintRect(x,         y,         thick, h,     C_BORDER)
