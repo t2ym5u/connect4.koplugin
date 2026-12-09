@@ -93,12 +93,17 @@ function P4Screen:buildLayout()
 
     -- Title bar with Options menu
     local title_bar = self:buildTitleBar(_("Connect Four"), function()
-        return {
+        local items = {
             { text = _("New game"),         callback = function() self:onNewGame() end },
             { text = self:_diffLabel(),     callback = function() self:openDifficultyMenu() end },
             { text = self:_playersLabel(),  callback = function() self:openPlayersMenu() end },
             self:makeRulesButtonConfig(GAME_RULES_EN, GAME_RULES_FR),
         }
+        -- Only on the human's turn against the AI, right after "New game".
+        if self:canSuggest() then
+            table.insert(items, 2, { text = _("Suggest a move"), callback = function() self:onSuggest() end })
+        end
+        return items
     end)
 
     local controls_w = self:getControlsWidth()
@@ -125,6 +130,7 @@ function P4Screen:buildLayout()
     local budget_w, budget_h = self:getBoardBudget(title_bar, controls)
     self.board_widget = P4BoardWidget:new{
         board        = self.board,
+        suggestion   = self.suggestion,
         max_width    = budget_w,
         max_height   = budget_h - pad_h,
         onCellAction = function(col) self:onColumnTap(col) end,
@@ -167,7 +173,8 @@ function P4Screen:onColumnTap(col)
     if self:_isAITurn() then return end
 
     local result = self.board:dropPiece(col)
-    self.board_widget:refresh()
+    if result ~= "full" then self:clearSuggestion() end
+    self.board_widget:refresh(self)
 
     if result == "full" then
         self:updateStatus(_("Column full, choose another one."))
@@ -233,11 +240,63 @@ function P4Screen:triggerAI()
 end
 
 -- ---------------------------------------------------------------------------
+-- Suggest a move (1-player mode, on the human's turn)
+--
+-- The engine searches for the human's side at the Hard level without noise,
+-- so a suggestion never takes longer than the AI's own Hard move. Deferred
+-- like the AI's move; the board widget marks the cell the piece would land
+-- on without playing it, and the next drop or new game clears it.
+-- ---------------------------------------------------------------------------
+
+function P4Screen:canSuggest()
+    return self.plugin:getSetting("players", 1) == 1
+        and self.board.status == "playing"
+        and not self:_isAITurn()
+end
+
+-- Drops the mark and any suggestion still being worked out.
+function P4Screen:clearSuggestion()
+    self._suggest_seq = (self._suggest_seq or 0) + 1
+    self.suggestion = nil
+    if self.board_widget then self.board_widget.suggestion = nil end
+end
+
+function P4Screen:onSuggest()
+    if not self:canSuggest() then return end
+    self:clearSuggestion()
+    local seq = self._suggest_seq
+    self:updateStatus(_("Thinking…"))
+    self:schedule(0.05, function()
+        if seq == self._suggest_seq then self:showSuggestion() end
+    end)
+end
+
+-- { r, c }: the cell the suggested drop lands on.
+function P4Screen:findSuggestion()
+    local level = P4Board.LEVELS.hard
+    local col = self.board:getAIMove(level.depth, level.budget, { noise = 0 })
+    if not col then return nil end
+    for r = 6, 1, -1 do
+        if self.board.grid[r][col] == 0 then return { r = r, c = col } end
+    end
+end
+
+function P4Screen:showSuggestion()
+    local move = self:canSuggest() and self:findSuggestion()
+    if move then
+        self.suggestion = move
+        self.board_widget.suggestion = move
+    end
+    self:updateStatus()
+end
+
+-- ---------------------------------------------------------------------------
 -- New game
 -- ---------------------------------------------------------------------------
 
 function P4Screen:onNewGame()
     self:cancelScheduled()  -- an AI move still pending belongs to the old game
+    self:clearSuggestion()
     self.board:reset()
     self.plugin:saveState(self:serializeState())
     self:buildLayout()
@@ -252,6 +311,8 @@ end
 -- ---------------------------------------------------------------------------
 
 function P4Screen:updateStatus(msg)
+    -- Any move clears the suggestion first, so this lasts until the next one.
+    if not msg and self.suggestion then msg = _("Suggested move highlighted") end
     local status
     if msg then
         status = msg
@@ -320,6 +381,7 @@ function P4Screen:openPlayersMenu()
         },
         current_id = players,
         on_select  = function(id)
+            self:clearSuggestion()
             self.plugin:saveSetting("players", id)
             -- Update button label
             local btn = self.action_buttons and self.action_buttons:getButtonById("players_btn")
@@ -344,6 +406,7 @@ function P4Screen:openPlayerNumMenu()
         },
         current_id = pc,
         on_select  = function(id)
+            self:clearSuggestion()
             self.plugin:saveSetting("player_num", id)
             self:updateStatus()
             -- If it's now the AI's turn on the current board, trigger

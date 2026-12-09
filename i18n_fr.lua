@@ -14,4 +14,7 @@ return {
     ["You are playing as"]                  = { fr = "Vous jouez en tant que", es = "Estás jugando como", de = "Du spielst als" },
     ["1st player (Yellow)"]                 = { fr = "1er joueur (Jaune)", es = "1er jugador (Amarillo)", de = "1. Spieler (Gelb)" },
     ["2nd player (Red)"]                    = { fr = "2ème joueur (Rouge)", es = "2º jugador (Rojo)", de = "2. Spieler (Rot)" },
+    ["Suggest a move"] = { fr = "Suggérer un coup", es = "Sugerir una jugada", de = "Zug vorschlagen" },
+    ["Thinking…"] = { fr = "Réflexion…", es = "Pensando…", de = "Denke nach…" },
+    ["Suggested move highlighted"] = { fr = "Coup suggéré en surbrillance", es = "Jugada sugerida resaltada", de = "Vorgeschlagener Zug hervorgehoben" },
 }

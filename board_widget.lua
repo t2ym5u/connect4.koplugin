@@ -25,6 +25,7 @@ local C_P1_BORDER  = Blitbuffer.COLOR_GRAY_4
 local C_P2_FILL    = Blitbuffer.COLOR_WHITE    -- player 2 piece (red → white on e-ink)
 local C_P2_BORDER  = Blitbuffer.COLOR_BLACK
 local C_BORDER     = Blitbuffer.COLOR_BLACK
+local C_SUGGEST    = Blitbuffer.COLOR_BLACK    -- suggested-drop frame
 
 -- ---------------------------------------------------------------------------
 -- P4BoardWidget
@@ -32,6 +33,7 @@ local C_BORDER     = Blitbuffer.COLOR_BLACK
 
 local P4BoardWidget = GridWidgetBase:extend{
     board        = nil,
+    suggestion   = nil,  -- { r, c } marked by "Suggest a move", not played
     size_ratio   = 0.85,
     max_width    = nil,  -- pixels; with max_height, the room the screen has
     max_height   = nil,
@@ -121,6 +123,20 @@ function P4BoardWidget:paintTo(bb, x, y)
                 bb:paintRect(cx+pad,        cy+pad+ph-bw,  pw, bw,  C_P2_BORDER)
                 bb:paintRect(cx+pad,        cy+pad,        bw, ph,  C_P2_BORDER)
                 bb:paintRect(cx+pad+pw-bw,  cy+pad,        bw, ph,  C_P2_BORDER)
+            end
+
+            -- Suggested drop: a thick frame on the cell the piece lands on,
+            -- with a dot in the middle, so it never reads as a framed piece.
+            local sug = self.suggestion
+            if sug and sug.r == r and sug.c == c then
+                local st = math.max(2, math.floor(math.min(cew, ceh) * 0.10))
+                bb:paintRect(cx + pad,           cy + pad,           pw, st, C_SUGGEST)
+                bb:paintRect(cx + pad,           cy + pad + ph - st, pw, st, C_SUGGEST)
+                bb:paintRect(cx + pad,           cy + pad,           st, ph, C_SUGGEST)
+                bb:paintRect(cx + pad + pw - st, cy + pad,           st, ph, C_SUGGEST)
+                local dot = math.max(4, math.floor(math.min(pw, ph) * 0.30))
+                bb:paintRect(cx + pad + math.floor((pw - dot) / 2),
+                             cy + pad + math.floor((ph - dot) / 2), dot, dot, C_SUGGEST)
             end
         end
     end
